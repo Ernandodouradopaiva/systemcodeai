@@ -8,7 +8,8 @@ User=www-data
 Group=www-data
 WorkingDirectory=/var/www/systemcodeai/current
 Environment=NODE_ENV=production
-Environment=PORT=3000
+Environment=PORT=3300
+Environment=BACKEND_PORT=5002
 ExecStart=/usr/bin/node server.js
 ExecReload=/bin/kill -HUP $MAINPID
 Restart=always

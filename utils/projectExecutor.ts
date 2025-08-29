@@ -287,17 +287,17 @@ export class ProjectExecutor {
       // Extrair URLs dos serviços
       const urls: any = {}
       
-      // Frontend (porta 3000)
-      urls.frontend = 'http://localhost:3000'
+      // Frontend (porta 3300)
+      urls.frontend = 'http://localhost:3300'
       
-      // Backend (porta 5000)
-      urls.backend = 'http://localhost:5000'
+              // Backend (porta 5002)
+        urls.backend = 'http://localhost:5002'
       
       // Database (porta 5432)
       urls.database = 'postgresql://localhost:5432'
       
-      // Swagger (porta 5000)
-      urls.swagger = 'http://localhost:5000/api-docs'
+              // Swagger (porta 5002)
+        urls.swagger = 'http://localhost:5002/api-docs'
       
       return urls
 
@@ -425,16 +425,16 @@ export class ProjectExecutor {
     const services = []
 
     try {
-      // Verificar backend (porta 5000)
-      const backendCheck = await this.checkPort(5000)
+              // Verificar backend (porta 5002)
+        const backendCheck = await this.checkPort(5002)
       services.push({
         name: 'Backend',
         running: backendCheck,
         port: 5000
       })
 
-      // Verificar frontend (porta 3000)
-      const frontendCheck = await this.checkPort(3000)
+              // Verificar frontend (porta 3300)
+        const frontendCheck = await this.checkPort(3300)
       services.push({
         name: 'Frontend',
         running: frontendCheck,

@@ -109,13 +109,14 @@ jobs:
             # Configurar variáveis de ambiente
             cp .env.example .env.local
             echo "NODE_ENV=staging" >> .env.local
-            echo "PORT=3001" >> .env.local
+            echo "PORT=3300" >> .env.local
+            echo "BACKEND_PORT=5002" >> .env.local
             
             # Reiniciar serviço
             systemctl restart systemcodeai-staging || true
             
             echo "🚀 Deploy para Staging realizado com sucesso!"
-            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3001"
+            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3300"
 
   # 🚀 Deploy para Produção
   deploy-production:
@@ -158,7 +159,8 @@ jobs:
             # Configurar variáveis de ambiente
             cp .env.example .env.local
             echo "NODE_ENV=production" >> .env.local
-            echo "PORT=3000" >> .env.local
+            echo "PORT=3300" >> .env.local
+            echo "BACKEND_PORT=5002" >> .env.local
             
             # Configurar PM2 ou systemd
             if command -v pm2 &> /dev/null; then
@@ -168,7 +170,7 @@ jobs:
             fi
             
             echo "🚀 Deploy para Produção realizado com sucesso!"
-            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3000"
+            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3300"
 
   # 🔧 Configuração do Servidor
   server-setup:
@@ -201,8 +203,8 @@ jobs:
             ufw allow 22/tcp
             ufw allow 80/tcp
             ufw allow 443/tcp
-            ufw allow 3000/tcp
-            ufw allow 3001/tcp
+            ufw allow 3300/tcp
+            ufw allow 5002/tcp
             ufw --force enable
             
             # Configurar Nginx
@@ -212,13 +214,24 @@ jobs:
                 listen 80;
                 server_name ${{ env.SERVER_HOST }};
                 
+                # Frontend
                 location / {
-                    proxy_pass http://localhost:3000;
+                    proxy_pass http://localhost:3300;
                     proxy_http_version 1.1;
                     proxy_set_header Upgrade $http_upgrade;
                     proxy_set_header Connection 'upgrade';
                     proxy_set_header Host $host;
                     proxy_cache_bypass $http_upgrade;
+                }
+                
+                # Backend API
+                location /api/ {
+                    proxy_pass http://localhost:5002;
+                    proxy_http_version 1.1;
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Real-IP $remote_addr;
+                    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+                    proxy_set_header X-Forwarded-Proto $scheme;
                 }
             }
             EOF
@@ -249,7 +262,8 @@ jobs:
           
           if [[ "${{ needs.deploy-production.result }}" == "success" ]]; then
             echo "🎉 **Deploy realizado com sucesso no servidor!**" >> $GITHUB_STEP_SUMMARY
-            echo "🌐 **URL de Produção**: http://${{ env.SERVER_HOST }}:3000" >> $GITHUB_STEP_SUMMARY
+            echo "🌐 **URL de Produção**: http://${{ env.SERVER_HOST }}:3300" >> $GITHUB_STEP_SUMMARY
+            echo "🔧 **Backend API**: http://${{ env.SERVER_HOST }}:5002" >> $GITHUB_STEP_SUMMARY
           else
             echo "⚠️ **Deploy com avisos ou falhas. Verifique os logs.**" >> $GITHUB_STEP_SUMMARY
           fi

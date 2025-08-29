@@ -102,7 +102,7 @@ system-code-ai/
 
 ## 🚨 **Solução de Problemas**
 
-### **Erro: Porta 3000 em uso**
+### **Erro: Porta 3300 em uso**
 ```bash
 # Windows
 netstat -ano | findstr :3000
@@ -230,8 +230,8 @@ npm run start
 # Instalar servidor estático
 npm install -g serve
 
-# Executar na porta 3000
-serve -s .next -p 3000
+# Executar na porta 3300
+serve -s .next -p 3300
 ```
 
 ## 📊 **Monitoramento**
@@ -268,7 +268,7 @@ Se encontrar problemas:
 
 1. **Verifique** se todos os arquivos estão presentes
 2. **Confirme** se as dependências foram instaladas
-3. **Teste** se a porta 3000 está livre
+3. **Teste** se a porta 3300 está livre
 4. **Verifique** se o Node.js é versão 18+
 5. **Limpe** cache e reinstale dependências
 

@@ -54,8 +54,8 @@ cat ~/.ssh/id_rsa.pub | ssh root@181.215.134.218 "mkdir -p ~/.ssh && cat >> ~/.s
 - **Backup automático** das versões
 
 ### **2️⃣ Ambientes Configurados**
-- **Staging**: Porta 3001, Pull Requests
-- **Produção**: Porta 3000, main/master
+- **Staging**: Porta 3300 (frontend), 5002 (backend), Pull Requests
+- **Produção**: Porta 3300 (frontend), 5002 (backend), main/master
 - **Backup**: `/var/www/backups/`
 
 ---
@@ -177,11 +177,12 @@ pm2 status
 pm2 logs systemcodeai
 
 # Verificar portas
-netstat -tlnp | grep :3000
-netstat -tlnp | grep :3001
+netstat -tlnp | grep :3300
+netstat -tlnp | grep :5002
 
 # Testar aplicação
-curl http://localhost:3000/health
+curl http://localhost:3300/health
+curl http://localhost:5002/health
 ```
 
 ### **2️⃣ Logs do Sistema**
@@ -209,8 +210,8 @@ journalctl -u systemcodeai -f
 ufw allow 22/tcp      # SSH
 ufw allow 80/tcp      # HTTP
 ufw allow 443/tcp     # HTTPS
-ufw allow 3000/tcp    # Produção
-ufw allow 3001/tcp    # Staging
+ufw allow 3300/tcp    # Frontend
+ufw allow 5002/tcp    # Backend
 ufw --force enable
 ```
 
@@ -241,9 +242,9 @@ cat ~/.ssh/authorized_keys
 
 ### **❌ Erro: "Port already in use"**
 ```bash
-# Verificar processos na porta
-lsof -i :3000
-lsof -i :3001
+# Verificar processos nas portas
+lsof -i :3300
+lsof -i :5002
 
 # Parar processo
 pm2 stop systemcodeai
@@ -332,5 +333,7 @@ cp -r /var/www/systemcodeai/current /var/www/backups/manual-$(date +%Y%m%d-%H%M%
 **🎉 Com esta configuração, seu SystemCodeAI estará rodando profissionalmente no servidor!**
 
 **🌐 URLs finais:**
-- **Produção**: http://181.215.134.218:3000
-- **Staging**: http://181.215.134.218:3001
+- **Frontend (Produção)**: http://181.215.134.218:3300
+- **Backend (Produção)**: http://181.215.134.218:5002
+- **Frontend (Staging)**: http://181.215.134.218:3300
+- **Backend (Staging)**: http://181.215.134.218:5002

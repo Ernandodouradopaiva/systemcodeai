@@ -56,11 +56,13 @@ log "🚀 Iniciando deploy para ambiente: $ENVIRONMENT"
 # Definir caminhos baseado no ambiente
 if [ "$ENVIRONMENT" = "staging" ]; then
     TARGET_PATH="$STAGING_PATH"
-    PORT="3001"
+    PORT="3300"
+    BACKEND_PORT="5002"
     SERVICE_NAME="systemcodeai-staging"
 else
     TARGET_PATH="$DEPLOY_PATH"
-    PORT="3000"
+    PORT="3300"
+    BACKEND_PORT="5002"
     SERVICE_NAME="systemcodeai"
 fi
 
@@ -122,6 +124,7 @@ ssh -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_HOST << EOF
     # Adicionar configurações específicas do ambiente
     echo "NODE_ENV=$ENVIRONMENT" >> .env.local
     echo "PORT=$PORT" >> .env.local
+    echo "BACKEND_PORT=$BACKEND_PORT" >> .env.local
     echo "HOST=0.0.0.0" >> .env.local
     
     # Build da aplicação
@@ -152,6 +155,7 @@ ssh -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_HOST << EOF
     # Configurar firewall
     echo "🔥 Configurando firewall..."
     ufw allow $PORT/tcp 2>/dev/null || true
+    ufw allow $BACKEND_PORT/tcp 2>/dev/null || true
     ufw --force enable 2>/dev/null || true
     
     # Verificar se a aplicação está rodando
@@ -159,10 +163,17 @@ ssh -o StrictHostKeyChecking=no $SERVER_USER@$SERVER_HOST << EOF
     sleep 5
     
     if curl -f http://localhost:$PORT/health 2>/dev/null; then
-        echo "✅ Aplicação respondendo na porta $PORT"
+        echo "✅ Frontend respondendo na porta $PORT"
     else
-        echo "⚠️ Aplicação não está respondendo, verificando logs..."
+        echo "⚠️ Frontend não está respondendo, verificando logs..."
         pm2 logs $SERVICE_NAME --lines 10
+    fi
+    
+    # Verificar backend
+    if curl -f http://localhost:$BACKEND_PORT/health 2>/dev/null; then
+        echo "✅ Backend respondendo na porta $BACKEND_PORT"
+    else
+        echo "⚠️ Backend não está respondendo na porta $BACKEND_PORT"
     fi
     
     echo "🎉 Deploy concluído com sucesso!"
