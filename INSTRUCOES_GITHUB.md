@@ -3,22 +3,25 @@
 ## 📋 **Status Atual**
 ✅ Repositório Git local inicializado  
 ✅ Primeiro commit realizado com sucesso  
-✅ 43 arquivos commitados (15.821 linhas de código)  
+✅ 44 arquivos commitados (15.903 linhas de código)  
 ✅ Branch master criada  
+❌ Repositório remoto ainda não configurado  
 
-## 🔗 **Próximos Passos para Conectar ao GitHub**
+## 🔗 **Passos para Conectar ao GitHub**
 
 ### **1️⃣ Criar Repositório no GitHub**
-1. Acesse [github.com](https://github.com)
-2. Faça login com sua conta `ernandodourado7@gmail.com`
-3. Clique no botão verde "New" ou "+" no canto superior direito
-4. Escolha "New repository"
+1. **Acesse [github.com](https://github.com)**
+2. **Faça login** com sua conta `ernandodourado7@gmail.com`
+3. **Clique no botão verde "New"** ou "+" no canto superior direito
+4. **Escolha "New repository"**
 
 ### **2️⃣ Configurar o Repositório**
 - **Repository name**: `SystemCodeAI`
 - **Description**: `Meta-sistema gerador de sistemas web completos com IA (OpenAI + Gemini)`
 - **Visibility**: Public ou Private (sua escolha)
-- **Initialize with**: ❌ NÃO marque nenhuma opção (já temos arquivos locais)
+- **Initialize with**: ❌ **NÃO marque nenhuma opção** (já temos arquivos locais)
+- **Add .gitignore**: ❌ **NÃO selecione** (já temos)
+- **Choose a license**: Opcional
 
 ### **3️⃣ Conectar Repositório Local ao GitHub**
 Após criar o repositório no GitHub, execute estes comandos no terminal:
@@ -77,6 +80,11 @@ git log --oneline
 - [ ] Contribuição de outros desenvolvedores
 - [ ] Issues e Pull Requests
 
+## ⚠️ **Importante**
+- **NÃO inicialize** o repositório no GitHub com README, .gitignore ou license
+- **Aguarde** criar o repositório vazio antes de executar os comandos
+- **Verifique** se o username no URL está correto
+
 ---
 
-**🎉 Parabéns! Seu SystemCodeAI está pronto para ser compartilhado com o mundo!**
+**🎉 Após seguir estes passos, seu SystemCodeAI estará no GitHub!**
