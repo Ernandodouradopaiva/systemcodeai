@@ -1,0 +1,21 @@
+[Unit]
+Description=SystemCodeAI - Meta-sistema gerador de sistemas web
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/systemcodeai/current
+Environment=NODE_ENV=production
+Environment=PORT=3000
+ExecStart=/usr/bin/node server.js
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=10
+StandardOutput=syslog
+StandardError=syslog
+SyslogIdentifier=systemcodeai
+
+[Install]
+WantedBy=multi-user.target

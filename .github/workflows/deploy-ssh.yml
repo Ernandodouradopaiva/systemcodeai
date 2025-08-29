@@ -1,0 +1,255 @@
+name: 🚀 Deploy via SSH - SystemCodeAI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente para deploy'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+        - staging
+        - production
+
+env:
+  NODE_VERSION: '18'
+  SERVER_HOST: '181.215.134.218'
+  SERVER_USER: 'root'
+  DEPLOY_PATH: '/var/www/systemcodeai'
+
+jobs:
+  # 🔍 Validação e Build
+  validate-and-build:
+    name: 🔍 Validação e Build
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: 'npm'
+
+      - name: 📦 Instalar dependências
+        run: npm ci
+
+      - name: 🔍 Lint
+        run: npm run lint
+
+      - name: 🧪 Testes
+        run: npm test
+
+      - name: 🏗️ Build
+        run: npm run build
+
+      - name: 📦 Build de produção
+        run: npm run build:prod
+
+      - name: 📦 Criar arquivo de deploy
+        run: |
+          tar -czf systemcodeai.tar.gz \
+            --exclude=node_modules \
+            --exclude=.git \
+            --exclude=.next \
+            --exclude=coverage \
+            --exclude=*.log \
+            .
+
+      - name: 📤 Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: systemcodeai-build
+          path: systemcodeai.tar.gz
+
+  # 🚀 Deploy para Staging
+  deploy-staging:
+    name: 🚀 Deploy Staging
+    runs-on: ubuntu-latest
+    needs: validate-and-build
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop'
+    environment: staging
+    steps:
+      - name: 📥 Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: systemcodeai-build
+
+      - name: 🔐 Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.SERVER_HOST }}
+          username: ${{ env.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            # Criar diretório de staging
+            mkdir -p /var/www/systemcodeai-staging
+            
+            # Backup da versão atual
+            if [ -d "/var/www/systemcodeai-staging/current" ]; then
+              cp -r /var/www/systemcodeai-staging/current /var/www/systemcodeai-staging/backup-$(date +%Y%m%d-%H%M%S)
+            fi
+            
+            # Extrair nova versão
+            cd /var/www/systemcodeai-staging
+            tar -xzf systemcodeai.tar.gz -C .
+            mv systemcodeai current
+            
+            # Instalar dependências
+            cd current
+            npm ci --production
+            
+            # Configurar variáveis de ambiente
+            cp .env.example .env.local
+            echo "NODE_ENV=staging" >> .env.local
+            echo "PORT=3001" >> .env.local
+            
+            # Reiniciar serviço
+            systemctl restart systemcodeai-staging || true
+            
+            echo "🚀 Deploy para Staging realizado com sucesso!"
+            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3001"
+
+  # 🚀 Deploy para Produção
+  deploy-production:
+    name: 🚀 Deploy Produção
+    runs-on: ubuntu-latest
+    needs: validate-and-build
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    environment: production
+    steps:
+      - name: 📥 Download artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: systemcodeai-build
+
+      - name: 🔐 Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.SERVER_HOST }}
+          username: ${{ env.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            # Criar diretório de produção
+            mkdir -p /var/www/systemcodeai
+            
+            # Backup da versão atual
+            if [ -d "/var/www/systemcodeai/current" ]; then
+              cp -r /var/www/systemcodeai/current /var/www/systemcodeai/backup-$(date +%Y%m%d-%H%M%S)
+            fi
+            
+            # Extrair nova versão
+            cd /var/www/systemcodeai
+            tar -xzf systemcodeai.tar.gz -C .
+            mv systemcodeai current
+            
+            # Instalar dependências
+            cd current
+            npm ci --production
+            
+            # Configurar variáveis de ambiente
+            cp .env.example .env.local
+            echo "NODE_ENV=production" >> .env.local
+            echo "PORT=3000" >> .env.local
+            
+            # Configurar PM2 ou systemd
+            if command -v pm2 &> /dev/null; then
+              pm2 restart systemcodeai || pm2 start npm --name "systemcodeai" -- start
+            else
+              systemctl restart systemcodeai || true
+            fi
+            
+            echo "🚀 Deploy para Produção realizado com sucesso!"
+            echo "🌐 URL: http://${{ env.SERVER_HOST }}:3000"
+
+  # 🔧 Configuração do Servidor
+  server-setup:
+    name: 🔧 Configuração do Servidor
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    steps:
+      - name: 🔐 Configurar servidor via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ env.SERVER_HOST }}
+          username: ${{ env.SERVER_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          port: 22
+          script: |
+            # Atualizar sistema
+            apt update && apt upgrade -y
+            
+            # Instalar Node.js se não estiver instalado
+            if ! command -v node &> /dev/null; then
+              curl -fsSL https://deb.nodesource.com/setup_18.x | bash -
+              apt-get install -y nodejs
+            fi
+            
+            # Instalar PM2 globalmente
+            npm install -g pm2
+            
+            # Configurar firewall
+            ufw allow 22/tcp
+            ufw allow 80/tcp
+            ufw allow 443/tcp
+            ufw allow 3000/tcp
+            ufw allow 3001/tcp
+            ufw --force enable
+            
+            # Configurar Nginx
+            if command -v nginx &> /dev/null; then
+              cat > /etc/nginx/sites-available/systemcodeai << 'EOF'
+            server {
+                listen 80;
+                server_name ${{ env.SERVER_HOST }};
+                
+                location / {
+                    proxy_pass http://localhost:3000;
+                    proxy_http_version 1.1;
+                    proxy_set_header Upgrade $http_upgrade;
+                    proxy_set_header Connection 'upgrade';
+                    proxy_set_header Host $host;
+                    proxy_cache_bypass $http_upgrade;
+                }
+            }
+            EOF
+              
+              ln -sf /etc/nginx/sites-available/systemcodeai /etc/nginx/sites-enabled/
+              nginx -t && systemctl reload nginx
+            fi
+            
+            echo "🔧 Configuração do servidor concluída!"
+
+  # 📋 Notificações
+  notify:
+    name: 📋 Notificações
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production, server-setup]
+    if: always()
+    steps:
+      - name: 📧 Status do deploy
+        run: |
+          echo "## 🚀 Status do Deploy via SSH" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Ambiente | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|----------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| 🚀 Staging | ${{ needs.deploy-staging.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🚀 Produção | ${{ needs.deploy-production.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| 🔧 Servidor | ${{ needs.server-setup.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          
+          if [[ "${{ needs.deploy-production.result }}" == "success" ]]; then
+            echo "🎉 **Deploy realizado com sucesso no servidor!**" >> $GITHUB_STEP_SUMMARY
+            echo "🌐 **URL de Produção**: http://${{ env.SERVER_HOST }}:3000" >> $GITHUB_STEP_SUMMARY
+          else
+            echo "⚠️ **Deploy com avisos ou falhas. Verifique os logs.**" >> $GITHUB_STEP_SUMMARY
+          fi
