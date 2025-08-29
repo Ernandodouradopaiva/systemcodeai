@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # Banco de dados PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: {{ cookiecutter.project_slug }}_postgres
+    environment:
+      POSTGRES_DB: {{ cookiecutter.database_name }}
+      POSTGRES_USER: {{ cookiecutter.project_slug }}_user
+      POSTGRES_PASSWORD: {{ cookiecutter.project_slug }}_pass
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - {{ cookiecutter.project_slug }}_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U {{ cookiecutter.project_slug }}_user -d {{ cookiecutter.database_name }}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Backend Node.js
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: backend
+    container_name: {{ cookiecutter.project_slug }}_backend
+    environment:
+      NODE_ENV: production
+      PORT: {{ cookiecutter.backend_port }}
+      DATABASE_URL: postgresql://{{ cookiecutter.project_slug }}_user:{{ cookiecutter.project_slug }}_pass@postgres:5432/{{ cookiecutter.database_name }}
+      JWT_SECRET: {{ cookiecutter.project_slug }}_jwt_secret_key
+      FRONTEND_URL: http://localhost:{{ cookiecutter.frontend_port }}
+    ports:
+      - "{{ cookiecutter.backend_port }}:{{ cookiecutter.backend_port }}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - {{ cookiecutter.project_slug }}_network
+    volumes:
+      - ./backend/uploads:/app/backend/uploads
+    restart: unless-stopped
+
+  # Frontend React
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: frontend
+    container_name: {{ cookiecutter.project_slug }}_frontend
+    environment:
+      REACT_APP_API_URL: http://localhost:{{ cookiecutter.backend_port }}
+      REACT_APP_ENVIRONMENT: production
+    ports:
+      - "{{ cookiecutter.frontend_port }}:{{ cookiecutter.frontend_port }}"
+    depends_on:
+      - backend
+    networks:
+      - {{ cookiecutter.project_slug }}_network
+    restart: unless-stopped
+
+  # Redis para cache e sessões
+  redis:
+    image: redis:7-alpine
+    container_name: {{ cookiecutter.project_slug }}_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - {{ cookiecutter.project_slug }}_network
+    restart: unless-stopped
+
+  # Nginx como proxy reverso
+  nginx:
+    image: nginx:alpine
+    container_name: {{ cookiecutter.project_slug }}_nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - {{ cookiecutter.project_slug }}_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  {{ cookiecutter.project_slug }}_network:
+    driver: bridge

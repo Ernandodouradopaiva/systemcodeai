@@ -1,0 +1,17 @@
+{
+  "project_name": "meu-sistema",
+  "project_slug": "{{ cookiecutter.project_name.lower().replace(' ', '-').replace('_', '-') }}",
+  "project_description": "Sistema web gerado automaticamente pelo SystemCodeAI",
+  "author_name": "SystemCodeAI",
+  "author_email": "ai@systemcodeai.com",
+  "frontend_port": "3000",
+  "backend_port": "5000",
+  "database_name": "{{ cookiecutter.project_slug }}_db",
+  "use_postgresql": "y",
+  "use_authentication": "y",
+  "use_swagger": "y",
+  "use_docker": "y",
+  "use_tests": "y",
+  "license": "MIT",
+  "year": "2024"
+}
