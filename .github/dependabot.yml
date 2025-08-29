@@ -1,0 +1,82 @@
+version: 2
+updates:
+  # 📦 Atualizações do npm
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "ernandodourado7"
+    assignees:
+      - "ernandodourado7"
+    commit-message:
+      prefix: "📦"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "npm"
+    ignore:
+      # Ignorar atualizações de versões major que podem quebrar
+      - dependency-name: "@types/*"
+      - dependency-name: "typescript"
+      - dependency-name: "next"
+
+  # 🐳 Atualizações do Docker
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "10:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "ernandodourado7"
+    assignees:
+      - "ernandodourado7"
+    commit-message:
+      prefix: "🐳"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "docker"
+
+  # 🔧 Atualizações do GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "11:00"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "ernandodourado7"
+    assignees:
+      - "ernandodourado7"
+    commit-message:
+      prefix: "🔧"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "github-actions"
+
+  # 📋 Atualizações do pip (se houver scripts Python)
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "12:00"
+    open-pull-requests-limit: 3
+    reviewers:
+      - "ernandodourado7"
+    assignees:
+      - "ernandodourado7"
+    commit-message:
+      prefix: "🐍"
+      include: "scope"
+    labels:
+      - "dependencies"
+      - "python"

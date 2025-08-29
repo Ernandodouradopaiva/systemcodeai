@@ -1,0 +1,56 @@
+name: "SystemCodeAI CodeQL Config"
+
+queries:
+  # 🔍 Queries de segurança essenciais
+  - uses: security-and-quality
+  # 🔍 Queries específicas para JavaScript/TypeScript
+  - uses: security-and-quality:javascript-security-and-quality.qls
+  # 🔍 Queries para Next.js
+  - uses: security-and-quality:javascript-security-and-quality.qls@main
+
+paths:
+  # Incluir todos os arquivos JavaScript/TypeScript
+  - "**/*.js"
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.jsx"
+  # Incluir arquivos de configuração
+  - "**/*.json"
+  - "**/*.yml"
+  - "**/*.yaml"
+  # Excluir node_modules e arquivos de build
+  - "!node_modules/**"
+  - "!.next/**"
+  - "!dist/**"
+  - "!build/**"
+  - "!coverage/**"
+
+paths-ignore:
+  # Ignorar arquivos de dependências
+  - "**/node_modules"
+  - "**/.next"
+  - "**/dist"
+  - "**/build"
+  - "**/coverage"
+  # Ignorar arquivos de lock
+  - "**/package-lock.json"
+  - "**/yarn.lock"
+
+# Configurações específicas para JavaScript/TypeScript
+query-filters:
+  - include:
+      tags contain: javascript
+  - include:
+      tags contain: typescript
+  - include:
+      tags contain: security
+  - include:
+      tags contain: quality
+
+# Configurações de performance
+query-suites:
+  - javascript-security-and-quality.qls
+
+# Configurações de alertas
+alert-threshold: warning
+alert-limit: 100

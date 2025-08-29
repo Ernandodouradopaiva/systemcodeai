@@ -1,0 +1,135 @@
+name: 🚀 Deploy Automático
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Ambiente para deploy'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+        - staging
+        - production
+
+jobs:
+  # 🔍 Validação e Testes
+  validate:
+    name: 🔍 Validação
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: 📦 Instalar dependências
+        run: npm ci
+
+      - name: 🔍 Lint
+        run: npm run lint
+
+      - name: 🧪 Testes
+        run: npm test
+
+      - name: 🏗️ Build
+        run: npm run build
+
+  # 🚀 Deploy para Staging
+  deploy-staging:
+    name: 🚀 Deploy Staging
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/develop'
+    environment: staging
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: 📦 Instalar dependências
+        run: npm ci
+
+      - name: 🏗️ Build para staging
+        run: npm run build:staging
+
+      - name: 🚀 Deploy para Vercel (Staging)
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.ORG_ID }}
+          vercel-project-id: ${{ secrets.PROJECT_ID }}
+          vercel-args: '--target=preview'
+
+      - name: 📊 Status Staging
+        run: |
+          echo "🚀 Deploy para Staging realizado!"
+          echo "🔗 Preview URL disponível"
+
+  # 🚀 Deploy para Produção
+  deploy-production:
+    name: 🚀 Deploy Produção
+    runs-on: ubuntu-latest
+    needs: validate
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    environment: production
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: 📦 Instalar dependências
+        run: npm ci
+
+      - name: 🏗️ Build para produção
+        run: npm run build:prod
+
+      - name: 🚀 Deploy para Vercel (Produção)
+        uses: amondnet/vercel-action@v25
+        with:
+          vercel-token: ${{ secrets.VERCEL_TOKEN }}
+          vercel-org-id: ${{ secrets.ORG_ID }}
+          vercel-project-id: ${{ secrets.PROJECT_ID }}
+          vercel-args: '--prod'
+
+      - name: 📊 Status Produção
+        run: |
+          echo "🚀 Deploy para Produção realizado!"
+          echo "🌐 Sistema disponível em produção"
+
+  # 📋 Notificações
+  notify:
+    name: 📋 Notificações
+    runs-on: ubuntu-latest
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    steps:
+      - name: 📧 Notificação de sucesso
+        if: needs.deploy-production.result == 'success'
+        run: |
+          echo "🎉 Deploy realizado com sucesso!"
+          echo "🌐 Sistema disponível em produção"
+          
+      - name: ⚠️ Notificação de falha
+        if: needs.deploy-production.result == 'failure'
+        run: |
+          echo "❌ Falha no deploy de produção"
+          echo "🔍 Verifique os logs para mais detalhes"
